@@ -1,6 +1,7 @@
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 
+import { useAuthStore } from '@/components/store/useAuthStore'
 import apiClient from '@/lib/api-client'
 import type {
   AuthUser,
@@ -21,13 +22,14 @@ const authKeys = {
 }
 
 const useGetMe = (): UseQueryResult<AuthUser> => {
+  const token = useAuthStore((s) => s.token)
   return useQuery({
     queryKey: authKeys.me(),
     queryFn: async (): Promise<AuthUser> => {
       const response = await apiClient.get<AuthUser>('/auth/me')
       return response.data
     },
-    enabled: !!localStorage.getItem('access_token'),
+    enabled: !!token,
     retry: false,
   })
 }
@@ -41,8 +43,30 @@ const useLogin = (): UseMutationResult<LoginResponse, Error, LoginRequest> => {
       })
       return response.data
     },
-    onSuccess: (data) => {
-      localStorage.setItem('access_token', data.accessToken)
+    onSuccess: async (data) => {
+      const d = data as unknown as Record<string, unknown>
+      const token =
+        typeof d['accessToken'] === 'string'
+          ? (d['accessToken'] as string)
+          : typeof d['token'] === 'string'
+            ? (d['token'] as string)
+            : null
+
+      if (import.meta.env.DEV) {
+        void 0
+      }
+      try {
+        if (token) useAuthStore.getState().login(token)
+        try {
+          const meResp = await apiClient.get<AuthUser>('/auth/me')
+          const user = meResp.data
+          useAuthStore.getState().login(token, user)
+        } catch {
+          throw new Error('Logout failed')
+        }
+      } catch {
+        throw new Error('Failed to set token in auth store')
+      }
     },
   })
 }

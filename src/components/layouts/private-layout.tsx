@@ -1,13 +1,19 @@
 import { HiOutlineLogout, HiOutlineUser } from 'react-icons/hi'
 import { Outlet, useNavigate } from 'react-router-dom'
 
+import { useAuthStore } from '@/components/store/useAuthStore'
 import { Button } from '@/components/ui/button'
 
 const PrivateLayout = () => {
   const navigate = useNavigate()
+  const logout = useAuthStore((s) => s.logout)
 
   const handleLogout = () => {
-    localStorage.removeItem('access_token')
+    try {
+      logout()
+    } catch {
+      throw new Error('Logout failed')
+    }
     void navigate('/auth')
   }
 

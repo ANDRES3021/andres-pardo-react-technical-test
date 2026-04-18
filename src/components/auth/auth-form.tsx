@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import toast from 'react-hot-toast'
 import { HiOutlineUser } from 'react-icons/hi'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import z from 'zod/v3'
 
 import Form from '@/components/shared/form'
@@ -26,6 +26,9 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 const AuthForm = () => {
   const navigate = useNavigate()
+  const location = useLocation()
+  const from =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? '/dashboard'
   const loginMutation = useLogin()
 
   const handleLogin = (data: LoginFormValues) => {
@@ -34,7 +37,7 @@ const AuthForm = () => {
       {
         onSuccess: () => {
           toast.success('Sesión iniciada correctamente')
-          void navigate('/dashboard')
+          void navigate(from, { replace: true })
         },
         onError: (error) => {
           toast.error(error.message)
